@@ -3,3 +3,5 @@ data/*
 models/
 .venv/
 logs/
+__pycache__/
+PROGRESS.md
