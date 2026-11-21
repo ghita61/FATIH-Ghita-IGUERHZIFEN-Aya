@@ -5,3 +5,4 @@ models/
 logs/
 __pycache__/
 PROGRESS.md
+__pycache__/
