@@ -1,6 +1,8 @@
 data/*
 !data/sample/
-models/
+!data/processed/
+data/processed/*
+!data/processed/dataset.parquet
 .venv/
 logs/
 __pycache__/

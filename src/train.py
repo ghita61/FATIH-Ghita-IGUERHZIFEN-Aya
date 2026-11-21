@@ -52,7 +52,7 @@ for t in ["prod", "conso"]:
             best_name, best_mae, best_model, best_pred = name, score, model, p
 
     print("  best:", best_name)
-    joblib.dump(best_model, ROOT / "models" / f"{t}_{best_name}.joblib")
+    joblib.dump(best_model, ROOT / "models" / f"{t}_{best_name}.joblib", compress=3)
     preds[t] = best_pred
 
 # File for the decision rules (format agreed in PROGRESS.md)
