@@ -136,3 +136,8 @@ Les décisions sont disponibles sur `GET /decisions?start=...&end=...`.
 ```bash
 pytest -q
 ```
+
+
+## Démo en ligne
+
+L'application est déployée sur Streamlit Community Cloud : https://fatih-ghita-iguerhzifen-aya-cp5annv9drttqgmhhtxrsd.streamlit.app/
