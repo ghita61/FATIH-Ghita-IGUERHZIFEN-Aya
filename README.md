@@ -110,3 +110,29 @@ Un prototype simulé capable de prévoir la production et la consommation, de re
 - Optimisation par programmation linéaire (Pyomo, OR-Tools).
 - Détection d'anomalies (Isolation Forest).
 
+## Lancer l'application
+
+### Option 1 : en local
+```bash
+pip install -r requirements.txt
+streamlit run src/app.py
+```
+L'application s'ouvre sur http://localhost:8501.
+
+### Option 2 : avec Docker
+```bash
+docker build -t smartgrid .
+docker run -p 8501:8501 smartgrid
+```
+Puis ouvrir http://localhost:8501.
+
+### API (optionnel)
+```bash
+uvicorn src.api:app --reload
+```
+Les décisions sont disponibles sur `GET /decisions?start=...&end=...`.
+
+### Tests
+```bash
+pytest -q
+```
