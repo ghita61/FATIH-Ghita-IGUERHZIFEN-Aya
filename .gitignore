@@ -8,3 +8,6 @@ logs/
 __pycache__/
 PROGRESS.md
 __pycache__/
+installer/output/
+build/
+*.egg-info/
