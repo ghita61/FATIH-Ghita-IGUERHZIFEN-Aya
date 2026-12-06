@@ -1,0 +1,44 @@
+\section{Données}\label{sec:donnees}
+\redacteur{FATIH Ghita}
+
+\subsection{Source, licence et description}
+
+Nous utilisons le jeu \emph{Liander 2024 Energy Forecasting Benchmark}, publié par le projet OpenSTEF sur Hugging Face \citep{jeu-de-donnees}. Il rassemble des mesures de charge du gestionnaire de réseau néerlandais Liander (55 points du réseau : transformateurs, parcs solaires et éoliens), la météo issue d'OpenMeteo et le prix de l'électricité du marché \emph{day-ahead}. Le jeu complet pèse environ 650~Mo, ce qui est volumineux pour une connexion limitée : nous ne téléchargeons que les fichiers utiles.
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Description du jeu de données}\label{tab:donnees}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Source & Hugging Face, OpenSTEF (Liander, OpenMeteo, ENTSO-E) \citep{jeu-de-donnees} \\
+Licence & CC BY 4.0 (attribution obligatoire) ; les mesures de Liander sont soumises à un avertissement spécifique, compatible avec un usage pédagogique \\
+Volume & 650~Mo au total (55 points). Utilisé : 2 points et les prix, soit 35\,136 lignes et 11 colonnes après fusion \\
+Format & Parquet, un fichier par point du réseau. Pas de 15 minutes, du 1\textsuperscript{er} janvier au 31 décembre 2024 (UTC) \\
+Données personnelles & Aucune : mesures de points du réseau, parcs anonymisés et normalisés par Liander \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nous avons choisi un parc solaire (« Within 15 kilometers of Zutphen », production) et un transformateur (« OS Apeldoorn », consommation). Ces deux points sont distincts sur le réseau : nous les combinons en un \emph{site simulé}, ce qui est une hypothèse de conception que nous discutons parmi les limites (section~\ref{sec:conclusion}). La table fusionnée contient la production (\texttt{prod}), la consommation (\texttt{conso}), quatre variables météo pour chaque point (température, couverture nuageuse, vitesse du vent, rayonnement solaire) et le prix (\texttt{price}, euros par MWh).
+
+\subsection{Prétraitement}
+
+Le prétraitement est fait dans un notebook (\texttt{notebooks/01\_data\_prep.ipynb}) qui ne télécharge que les fichiers nécessaires, puis écrit \texttt{data/processed/dataset.parquet}. Les étapes, dans l'ordre :
+\begin{enumerate}[nosep]
+  \item \textbf{Chargement ciblé} des deux fichiers de charge, de la météo correspondante et des prix, puis fusion sur l'horodatage.
+  \item \textbf{Correction du signe} : production et consommation sont stockées avec un signe négatif dans les fichiers bruts. La production est rendue positive (les valeurs négatives sont ramenées à 0) et la consommation est convertie en valeur absolue.
+  \item \textbf{Mise à l'échelle de la production} : les parcs solaires sont normalisés et anonymisés par Liander. Pour obtenir un site cohérent, la production est multipliée par un facteur tel que le solaire couvre 50\,\% de la consommation annuelle (paramètre \texttt{COVERAGE}\,=\,0,5). Les valeurs de production sont donc \emph{relatives}, pas des watts réels.
+  \item \textbf{Valeurs manquantes} : 3 valeurs de charge manquantes dans chaque fichier de charge, comblées par interpolation (trous d'une heure au plus). La météo et les prix n'en comportent aucune. Aucune ligne n'est supprimée : 35\,136 lignes avant et après nettoyage.
+  \item \textbf{Panne de consommation} : le 16 septembre 2024, de 06h45 à 11h15 environ, la consommation est nulle ou très basse. Ces valeurs sont remplacées par la moyenne des mêmes heures une semaine avant et une semaine après. Une première correction par interpolation avait supprimé des lignes à cause d'un nettoyage ultérieur ; nous l'avons remplacée par cette moyenne.
+  \item \textbf{Consommation basse} : 185 lignes sont sous 50\,\% de la médiane, toutes un week-end ou un jour férié néerlandais (Pâques, jour du Roi, Ascension, Pentecôte). C'est un comportement réel, conservé ; le modèle reçoit le jour de la semaine pour le reconnaître.
+\end{enumerate}
+
+Les variables du modèle sont ensuite construites par \texttt{src/features.py} (section~\ref{sec:impl}) : heure locale, jour de la semaine, mois, indicateur de week-end, et valeurs de la veille et de la semaine précédente.
+
+\subsection{Découpage et jeu de test}
+
+Le jeu de test est la dernière partie de l'année, \textbf{du 1\textsuperscript{er} octobre au 31 décembre 2024, soit 8\,832 pas de 15 minutes}. Le découpage est chronologique : l'entraînement porte sur les 25\,632 lignes d'avant (du 8 janvier au 30 septembre ; la première semaine est écartée faute de valeurs passées pour les variables décalées). Un découpage aléatoire laisserait le modèle voir, la veille et le lendemain d'un pas de test, des mesures très proches de ce qu'il doit prévoir : l'erreur mesurée serait trop optimiste.
+
+Les « réponses attendues » ne sont pas rédigées à la main : ce sont les mesures réelles de production et de consommation, et la décision que l'agent prendrait en connaissant ces valeurs réelles (décision de référence). L'annexe~\ref{annexe:test} donne un extrait de dix cas. Une semaine de données (4 au 10 novembre 2024, 672 lignes) est aussi versionnée dans \texttt{data/sample/}.
+
+Le jeu est déséquilibré : environ 94\,\% des pas du test sont « ne pas stocker » (nuits, ciel couvert), et seuls 6\,\% sont de vrais surplus. Cela oblige à juger les décisions par la précision et le rappel de la classe « stocker » plutôt que par l'exactitude seule (section~\ref{sec:eval}).

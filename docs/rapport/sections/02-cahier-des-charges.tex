@@ -1,0 +1,38 @@
+\section{Cahier des charges}\label{sec:cdc}
+\redacteur{FATIH Ghita}
+
+\consigne{Présentez le MVP tel que validé en semaine 1, puis ce qui a réellement été livré. Tout écart doit être expliqué : un écart justifié n'est pas pénalisé, un écart caché l'est (critère P1 de la grille).}
+
+\subsection{Fonctionnalités du MVP}
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Fonctionnalités prévues et état à la livraison}\label{tab:mvp}
+\begin{tabularx}{\linewidth}{lXll}
+\toprule
+\rowcolor{gray!15}
+\textbf{N°} & \textbf{Fonctionnalité} & \textbf{Prévue en S1} & \textbf{État final} \\
+\midrule
+F1 & Prévoir la production solaire et la consommation (courbes prévues et réelles, erreurs MAE et RMSE) & oui & livrée et testée \\
+F2 & Décider « stocker » ou « ne pas stocker » à chaque pas, avec repli sûr et journal & oui & livrée et testée \\
+F3 & Visualiser et évaluer : interface web (courbes, chronologie des décisions, précision, rappel) et API & oui & livrée et testée, déployée \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le MVP est complet : les trois fonctionnalités sont démontrables dans l'interface et l'API, et couvertes par des tests automatisés (section~\ref{sec:qualite}).
+
+\subsection{Exigence liée à la taille de l'équipe}
+\consigne{Trinôme : composant supplémentaire (évaluation automatisée, monitoring ou second agent). Équipe de 4 : deux agents ou deux sous-systèmes intégrés. Binôme : écrire « sans objet ».}
+Sans objet : l'équipe est un binôme.
+
+\subsection{Hors périmètre et écarts avec la semaine 1}
+Par rapport à la fiche du catalogue, le périmètre a été réduit dès la semaine~1 et n'a plus changé ensuite. Les éléments suivants sont hors périmètre :
+\begin{itemize}[nosep]
+  \item la simulation d'une batterie (capacité, état de charge, limites de puissance) : l'enseignant l'a jugée trop complexe, elle est remplacée par une recommandation binaire ;
+  \item l'optimisation des coûts et la détection d'anomalies, retirées pour tenir en quatre semaines ;
+  \item la coordination de plusieurs sites et le pilotage de matériel réel ;
+  \item les LLM et agents conversationnels : le problème est tabulaire et numérique, un LLM n'apporte rien (section~\ref{sec:archi}) ;
+  \item la prévision en temps réel et les données marocaines : l'agent rejoue une période passée d'un jeu de données néerlandais.
+\end{itemize}
+Deux écarts concernent aussi la fiche de cadrage initiale. Premièrement, l'écran de sélection proposait de choisir un site et un horizon de prévision ; l'application travaille sur un \emph{site unique simulé} (section~\ref{sec:donnees}) et l'utilisateur choisit une période du trimestre de test, car les prévisions « à venir » ne sont pas possibles sur des données statiques. Deuxièmement, l'interface appelle l'agent directement et non par l'API (section~\ref{sec:archi}). Deux éléments ont été ajoutés : l'évaluation des décisions (précision et rappel de « stocker » comparés aux décisions prises avec les valeurs réelles) et une API FastAPI devant l'agent. Après la semaine~1, nous avons aussi ajouté un notebook d'exploration et d'apprentissage demandé par l'enseignant et un déploiement sur Streamlit Community Cloud. Aucune fonctionnalité prévue n'a été abandonnée.

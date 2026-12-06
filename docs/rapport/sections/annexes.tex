@@ -1,0 +1,47 @@
+\section{Installation et reproduction}
+Commandes pour cloner, installer, tester et lancer le projet sur une machine neuve. Les modèles et la table préparée sont dans le dépôt : aucun entraînement ni téléchargement n'est nécessaire.
+
+\begin{lstlisting}[language=bash]
+git clone https://github.com/ghita61/FATIH-Ghita-IGUERHZIFEN-Aya.git
+cd FATIH-Ghita-IGUERHZIFEN-Aya
+python -m venv .venv                 # Python 3.11 recommande
+source .venv/bin/activate            # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+pytest -q                            # lance les tests
+streamlit run src/app.py             # interface sur http://localhost:8501
+# ou, avec Docker :
+docker build -t smartgrid .
+docker run -p 8501:8501 smartgrid
+\end{lstlisting}
+
+Pour réentraîner les modèles (facultatif, graine fixe) : \texttt{python src/train.py}. Pour lancer l'API : \texttt{python -m uvicorn --app-dir src api:app --port 8000}, puis ouvrir \texttt{/docs}.
+
+\section{Prompts}
+Sans objet : le système n'utilise aucun modèle de langage, donc aucun prompt. Les prévisions viennent de deux forêts aléatoires et les décisions de règles écrites en Python.
+
+\section{Extrait du jeu de test}\label{annexe:test}
+Dix cas représentatifs du jeu de test (du 1\textsuperscript{er} octobre au 31 décembre 2024) : quatre « stocker » corrects, trois faux « stocker », deux surplus manqués et une nuit correctement rejetée. La « réponse attendue » est la décision prise avec les valeurs réelles ; la « réponse obtenue » est la décision de l'agent. Les instants sont en heure locale néerlandaise et les valeurs en $10^{6}$. Les lignes rouges sont les décisions fausses.
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Dix cas du jeu de test}\label{tab:extrait}
+\IfFileExists{tables/extrait-test.tex}%
+  {\resizebox{\linewidth}{!}{\input{tables/extrait-test.tex}}}%
+  {\fbox{\parbox{0.9\linewidth}{\centering\textcolor{red}{Tableau manquant : tables/extrait-test.tex}}}}
+\end{table}
+
+\section{Déclaration d'utilisation d'outils d'IA générative}
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Outils d'IA générative utilisés}\label{tab:ia}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.4cm}XX}
+\toprule
+\rowcolor{gray!15}
+\textbf{Outil} & \textbf{Usage} & \textbf{Vérification effectuée} \\
+\midrule
+Claude (Anthropic), assistant conversationnel & Aide à la planification du projet et à la rédaction du dossier de lancement et des fiches de suivi ; écriture ou relecture de code (préparation des données, variables, entraînement, \texttt{forecast}, onglet « Décisions et indicateurs », Dockerfile, workflow GitHub Actions, notebook d'apprentissage) ; rédaction du présent rapport & Exécution des programmes et des tests sur nos machines ; comparaison des chiffres du rapport avec les sorties de \texttt{train.py} et de \texttt{agent.py} ; relecture par l'autre membre du binôme ; les décisions de conception (périmètre, modèle retenu, hypothèses) ont été prises et validées par les membres \\
+\bottomrule
+\end{tabularx}
+\end{table}

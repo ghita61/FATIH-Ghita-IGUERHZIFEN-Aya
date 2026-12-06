@@ -7,5 +7,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src ./src
 COPY models ./models
 COPY data/processed/dataset.parquet ./data/processed/dataset.parquet
+COPY .streamlit .streamlit
 EXPOSE 8501
 CMD ["streamlit", "run", "src/app.py", "--server.port=8501", "--server.address=0.0.0.0"]

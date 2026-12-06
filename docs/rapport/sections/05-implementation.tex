@@ -1,0 +1,86 @@
+\section{Implémentation}\label{sec:impl}
+\redacteur{FATIH Ghita}
+
+\subsection{Organisation du dépôt}
+
+Le code est découpé en modules courts, chacun avec une responsabilité et ses tests, pour que les deux membres puissent travailler sans se marcher dessus.
+
+\begin{lstlisting}[language={}, caption={Arborescence commentée du dépôt}, label={lst:arbo}]
+.
+|-- data/
+|   |-- raw/                  fichiers Hugging Face (non versionnes)
+|   |-- processed/dataset.parquet   table fusionnee, 35 136 lignes
+|   `-- sample/               une semaine d'echantillon
+|-- models/                   modeles joblib compresses (production, conso)
+|-- notebooks/                01_data_prep, 02_random_forest_dataset
+|-- src/
+|   |-- features.py           variables (calendrier, meteo, valeurs passees)
+|   |-- baseline.py           references simples
+|   |-- train.py              entrainement RF et XGBoost, sauvegarde
+|   |-- forecast.py           forecast(start, end) avec repli
+|   |-- agent.py              regles, run_agent, evaluation
+|   |-- ui_decisions.py       onglet Decisions et indicateurs
+|   |-- app.py                interface Streamlit
+|   `-- api.py                API FastAPI
+|-- tests/                    pytest : regles, agent, forecast, app, API
+|-- docs/                     dossier de lancement, fiches de suivi, rapport
+|-- .github/workflows/tests.yml
+|-- Dockerfile, requirements.txt
+\end{lstlisting}
+
+\subsection{API}
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Point d'entrée de l'API}\label{tab:api}
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+\rowcolor{gray!15}
+\textbf{Méthode} & \textbf{Route} & \textbf{Rôle} \\
+\midrule
+GET & \texttt{/decisions} & Prévisions et décisions sur une période. Paramètres : \texttt{start}, \texttt{end}, et en option \texttt{min\_surplus} et \texttt{max\_price}. Réponse : JSON ; erreur 400 si la période est invalide, 503 si aucune prévision n'est disponible \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'API n'a qu'une route, car l'agent n'a qu'un service à rendre. FastAPI \citep{fastapi} génère la documentation interactive à l'adresse \texttt{/docs}. Un test automatisé couvre le cas nominal et les deux codes d'erreur.
+
+\subsection{Règle de décision}
+
+À chaque pas de 15 minutes, l'agent compare la production prévue à la consommation prévue. Si le surplus prévu (production moins consommation) dépasse le surplus minimum demandé, il recommande « stocker » ; sinon, « ne pas stocker ». Le surplus minimum est une marge de sécurité (positive ou nulle). Le prix maximum est une règle optionnelle : si le prix dépasse ce maximum, l'agent ne stocke pas, car l'énergie se vend mieux sur le marché. Une prévision absente (valeur manquante) donne « ne pas stocker », qui est la décision la plus prudente. La même règle appliquée aux valeurs réelles donne la décision de référence qui sert à l'évaluation.
+
+\subsection{Extraits significatifs}
+
+Le premier extrait montre le choix qui compte le plus pour la qualité des prévisions : les variables. Le calendrier est calculé en heure locale néerlandaise, car l'usage suit l'heure locale et non l'UTC, et les valeurs passées sont décalées d'un jour (96 pas de 15 minutes) et d'une semaine (672 pas).
+
+\begin{lstlisting}[language=Python, caption={Variables du modèle (\texttt{src/features.py}, simplifié)}, label={lst:features}]
+def build_features(df):
+    df = df.copy()
+    local = df.index.tz_convert("Europe/Amsterdam")
+    df["hour"] = local.hour + local.minute / 60
+    df["weekday"] = local.weekday
+    df["month"] = local.month
+    df["is_weekend"] = (local.weekday >= 5).astype(int)
+    for t in ["prod", "conso"]:
+        df[f"{t}_lag_1d"] = df[t].shift(96)    # 96 pas = 1 jour
+        df[f"{t}_lag_7d"] = df[t].shift(96 * 7)
+    return df.dropna()   # la 1re semaine n'a pas de valeurs passees
+\end{lstlisting}
+
+Les décalages ne regardent que le passé : à l'instant $t$, le modèle connaît la production de la veille et de la semaine précédente, jamais celle de $t$ ni du futur. Le second extrait montre l'entraînement : un découpage par date, puis une forêt de 200 arbres. La production prévue est ramenée à 0 quand elle est négative, car une production ne peut pas l'être.
+
+\begin{lstlisting}[language=Python, caption={Découpage chronologique et entraînement (simplifié)}, label={lst:train}]
+train = data.loc[:"2024-09-30"]
+test  = data.loc["2024-10-01":]
+
+model = RandomForestRegressor(
+    n_estimators=200, min_samples_leaf=5,
+    n_jobs=-1, random_state=42)
+model.fit(train[FEATURES[t]], train[t])
+
+pred = model.predict(test[FEATURES[t]])
+if t == "prod":
+    pred = np.clip(pred, 0, None)   # pas de production negative
+\end{lstlisting}
+
+La graine fixe (\texttt{random\_state=42}) rend l'entraînement reproductible : relancer l'entraînement (\texttt{src/train.py}) redonne les mêmes modèles et les mêmes résultats. Les modèles sauvegardés sont compressés par \texttt{joblib} (option \texttt{compress=3}, sans perte) : leur taille, de 75~Mo et 44~Mo, devient acceptable pour le dépôt, ce qui évite de réentraîner les modèles après un clonage.

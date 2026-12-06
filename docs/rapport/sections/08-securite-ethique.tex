@@ -1,0 +1,36 @@
+\section{Sécurité, risques et éthique}\label{sec:secu}
+\redacteur{FATIH Ghita}
+
+Les risques ci-dessous sont ceux déclarés dans la fiche de cadrage, avec ce que sont devenues les parades. Le projet n'utilise pas de LLM : hallucinations, injection de prompt et fuite de prompt ne s'appliquent pas.
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Risques et parades}\label{tab:risques}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.2cm}Xl}
+\toprule
+\rowcolor{gray!15}
+\textbf{Risque} & \textbf{Parade mise en place} & \textbf{Testée ?} \\
+\midrule
+Erreur de prévision, donc mauvaise recommandation & MAE et RMSE comparées à une référence simple ; précision et rappel de « stocker » affichés ; l'agent ne fait que recommander & oui (section~\ref{sec:eval}) \\
+Modèle ou données indisponibles & Repli sur la référence simple dans \texttt{forecast} ; décision par défaut « ne pas stocker » dans \texttt{run\_agent} ; erreurs écrites dans le journal & oui (tests de \texttt{forecast} et \texttt{run\_agent}) \\
+Fuite d'information du futur vers l'entraînement & Découpage chronologique ; variables décalées qui ne regardent que le passé & oui (conception ; pas de test automatisé) \\
+Période hors du domaine du modèle & \texttt{run\_agent} et l'API refusent une période hors du trimestre de test (erreur 400) & oui \\
+Dépendance à une source externe (Hugging Face) & Copie locale de la table préparée dans le dépôt ; le projet démarre sans connexion à la source & oui (les tests tournent sur la copie locale) \\
+Biais géographique (données néerlandaises) & Limite signalée dans le rapport ; aucune généralisation à un autre pays n'est affirmée & non applicable \\
+Donnée personnelle & Aucune : mesures de points du réseau, anonymisées et normalisées par Liander & sans objet \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Garde-fous sur les actions de l'agent}
+
+L'agent \textbf{n'agit sur aucun équipement} : il produit une recommandation que l'utilisateur est libre de suivre ou non, ce qui est la validation humaine du système. Il n'a pas accès à un outil externe, à un shell ni au réseau. Ses seules « actions » sont le calcul d'un tableau et l'écriture d'une ligne dans \texttt{logs/agent.log}. Chaque décision est ainsi journalisée, avec les erreurs, pour pouvoir expliquer après coup pourquoi « stocker » ou « ne pas stocker » a été recommandé.
+
+\subsection{Gestion des secrets et des données personnelles}
+
+Aucun secret n'est nécessaire : le jeu est public, il n'y a pas d'API payante ni de clé. Le dépôt ne contient ni mot de passe ni jeton. Il est privé et l'enseignant y est collaborateur. Le jeu de données ne contient aucune donnée personnelle ; il est diffusé sous licence CC BY 4.0, dont l'attribution est faite dans la bibliographie de ce rapport.
+
+\subsection{Limites et usages à éviter}
+
+Cet agent est un \textbf{prototype pédagogique}. Il ne doit pas piloter un équipement réel : il n'a pas de modèle de batterie, pas d'état de charge, et sa précision de 0,73 sur « stocker » laisserait passer trop de faux ordres. Il ne doit pas être utilisé hors des Pays-Bas ni sur une autre période sans réentraînement : les prix, le climat et les usages diffèrent. Enfin, ses chiffres d'exactitude ne doivent pas être cités seuls : ils sont gonflés par le déséquilibre des classes.

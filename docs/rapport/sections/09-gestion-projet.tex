@@ -1,0 +1,56 @@
+\section{Gestion de projet}\label{sec:gestion}
+\redacteur{FATIH Ghita}
+
+\subsection{Planning prévu et réel}
+
+Le planning de quatre semaines a été défini en semaine~1 (dix-neuf tâches, chacune de deux jours au plus, avec un critère de fin vérifiable) et suivi par une fiche hebdomadaire.
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Jalons prévus et atteints}\label{tab:planning}
+\small
+\begin{tabularx}{\linewidth}{lXXl}
+\toprule
+\rowcolor{gray!15}
+\textbf{Semaine} & \textbf{Jalon prévu} & \textbf{Réalisé} & \textbf{Écart} \\
+\midrule
+1 & Dossier de lancement, prototype en script & Dossier de lancement remis ; données préparées, références calculées, règles de décision écrites & aucun \\
+2 & Agent exposé par l'API, premiers tests & Modèles, \texttt{forecast}, \texttt{run\_agent}, évaluation des décisions, API ; premiers tests & aucun \\
+3 & MVP complet, Docker et CI & Interface, Docker, GitHub Actions, tests de bout en bout, notebook demandé par l'enseignant & aucun \\
+4 & Évaluation, gel du code, soutenance & Déploiement, résultats mesurés, rapport ; soutenance à venir & aucun \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les jalons ont été tenus. Les deux ajouts hors plan sont le notebook d'apprentissage demandé par l'enseignant en cours de projet et le déploiement sur Streamlit Community Cloud, qui n'avait pas été planifié comme tâche distincte. Le déploiement a été fait par FATIH Ghita alors que le pipeline le confiait à IGUERHZIFEN Aya, pour équilibrer la charge de la dernière semaine.
+
+\subsection{Contributions}
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Contribution de chaque membre}\label{tab:contributions}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.0cm}X>{\raggedright\arraybackslash}p{2.6cm}l}
+\toprule
+\rowcolor{gray!15}
+\textbf{Membre} & \textbf{Fonctionnalités et parties réalisées} & \textbf{Sections du rapport} & \textbf{Part (\%)} \\
+\midrule
+FATIH Ghita & Préparation des données ; variables, références, entraînement et sauvegarde des modèles ; \texttt{forecast} ; onglet « Décisions et indicateurs » et ses tests ; Docker ; GitHub Actions ; déploiement ; notebook d'apprentissage ; fiches de suivi & Rédaction de toutes les sections ; relecture croisée & 50 \\
+IGUERHZIFEN Aya & Règles de décision ; \texttt{run\_agent}, journal et évaluation des décisions ; API ; page Streamlit (barre latérale, onglet « Prévisions ») ; tests unitaires, de bout en bout et d'API ; présentation et démonstration & Relecture ; contrôle des chiffres & 50 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'historique Git du dépôt permet de vérifier chaque ligne de ce tableau. La charge prévue au pipeline était équilibrée à 16 jours de tâches par membre.
+
+\subsection{Difficultés rencontrées}
+
+\begin{itemize}[nosep]
+  \item \textbf{Volume du jeu de données.} 650~Mo pour une connexion limitée : nous avons téléchargé uniquement les deux points et les fichiers utiles, puis conservé une copie locale de la table fusionnée.
+  \item \textbf{Qualité des données.} Signes négatifs dans les fichiers bruts, production normalisée à remettre à l'échelle, panne de consommation le 16 septembre : chaque point a été diagnostiqué sur des graphiques avant d'être corrigé (section~\ref{sec:donnees}). Une première correction par interpolation avait fait disparaître des lignes ; elle a été remplacée par une moyenne des mêmes heures une semaine avant et après.
+  \item \textbf{Surestimation de la production.} Notre hypothèse (les variables décalées en seraient la cause) a été testée en les retirant, puis rejetée parce que les résultats se dégradaient ; elle reste une limite documentée.
+  \item \textbf{Dépendances.} Le fichier \texttt{requirements.txt} généré par \texttt{pip freeze} ne s'installait pas sur la machine de la coéquipière ; il a été remplacé par une liste de paquets sans versions (section~\ref{sec:qualite}).
+  \item \textbf{Taille des modèles.} 75~Mo et 44~Mo, trop gros pour le dépôt : compression sans perte, plutôt qu'un entraînement au démarrage de l'application, qui aurait ralenti le déploiement.
+  \item \textbf{Fichiers inutiles dans Git.} Des fichiers \texttt{\_\_pycache\_\_} avaient été poussés par erreur ; ils ont été retirés du suivi et ignorés.
+  \item \textbf{Travail à deux sur un même dépôt.} Une interface fixe entre le modèle et les règles (un tableau aux colonnes convenues) et un \texttt{git pull} avant chaque \emph{push} ont évité l'essentiel des conflits.
+\end{itemize}

@@ -26,6 +26,43 @@ DEFAULT_START = pd.Timestamp("2024-11-04")
 DEFAULT_END = pd.Timestamp("2024-11-10")
 UNIT = 1e6  # on affiche les valeurs en millions d'unités relatives
 
+# Apparence : mêmes couleurs que dans le rapport (réel en gris, prévision en couleur).
+REAL_COLOR = "#80868b"
+FORECAST_COLORS = {"prod_pred": "#ef6c00", "conso_pred": "#1a73e8"}
+GRID_COLOR = "rgba(128, 128, 128, 0.18)"
+
+# Styles qui fonctionnent en thème clair comme en thème sombre (fonds et bordures semi-transparents).
+CSS = """
+<style>
+.block-container { padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1400px; }
+#MainMenu, footer { visibility: hidden; }
+
+h1 { font-weight: 700; letter-spacing: -0.01em; margin-bottom: 0.2rem; }
+[data-testid="stCaptionContainer"] { opacity: 0.8; }
+
+[data-testid="stSidebar"] { border-right: 1px solid rgba(128, 128, 128, 0.2); }
+[data-testid="stSidebar"] h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.4rem; }
+
+[data-testid="stMetric"] {
+    background: rgba(128, 128, 128, 0.07);
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    border-radius: 12px;
+    padding: 14px 18px;
+}
+[data-testid="stMetricLabel"] { opacity: 0.75; }
+[data-testid="stMetricValue"] { font-weight: 700; }
+
+.stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+.stTabs [data-baseweb="tab"] { padding: 10px 20px; font-weight: 600; }
+
+[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 12px; }
+</style>
+"""
+
+
+def inject_style():
+    st.markdown(CSS, unsafe_allow_html=True)
+
 
 @st.cache_data(show_spinner="Calcul des prévisions et des décisions...")
 def load_decisions(start, end, min_surplus, max_price):
@@ -55,16 +92,24 @@ def sidebar():
             "Prix maximum (EUR/MWh)", min_value=0.0, value=150.0, step=10.0,
             help="Au-dessus de ce prix, on ne stocke pas.",
         )
+    st.sidebar.divider()
+    st.sidebar.caption("Données : Liander 2024 Energy Forecasting Benchmark (OpenSTEF), CC BY 4.0.")
     return start, end, margin * UNIT, max_price
 
 
 def forecast_chart(df, pred, real, title):
     x = df.index
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=x, y=df[real] / UNIT, name="Réel", mode="lines"))
-    fig.add_trace(go.Scatter(x=x, y=df[pred] / UNIT, name="Prévision", mode="lines", line=dict(dash="dot")))
-    fig.update_layout(title=title, yaxis_title="millions (unités relatives)",
-                      legend=dict(orientation="h", y=-0.2), margin=dict(l=10, r=10, t=40, b=10), height=330)
+    fig.add_trace(go.Scatter(x=x, y=df[real] / UNIT, name="Réel", mode="lines",
+                             line=dict(color=REAL_COLOR, width=1.6)))
+    fig.add_trace(go.Scatter(x=x, y=df[pred] / UNIT, name="Prévision", mode="lines",
+                             line=dict(color=FORECAST_COLORS.get(pred, "#1a73e8"), width=1.6, dash="dot")))
+    fig.update_layout(title=dict(text=title, x=0, xanchor="left", font=dict(size=16)),
+                      yaxis_title="millions (unités relatives)",
+                      legend=dict(orientation="h", y=-0.2), margin=dict(l=10, r=10, t=50, b=10), height=330,
+                      hovermode="x unified")
+    fig.update_xaxes(showgrid=True, gridcolor=GRID_COLOR)
+    fig.update_yaxes(showgrid=True, gridcolor=GRID_COLOR, zeroline=False)
     return fig
 
 
@@ -75,8 +120,10 @@ def tab_previsions(df):
     c1.metric("Lignes (pas de 15 min)", f"{len(df):,}".replace(",", " "))
     c2.metric("Erreur moyenne production", f"{mae_prod / UNIT:.2f} M")
     c3.metric("Erreur moyenne consommation", f"{mae_conso / UNIT:.2f} M")
-    st.plotly_chart(forecast_chart(df, "prod_pred", "prod_real", "Production : prévision et réel"))
-    st.plotly_chart(forecast_chart(df, "conso_pred", "conso_real", "Consommation : prévision et réel"))
+    with st.container(border=True):
+        st.plotly_chart(forecast_chart(df, "prod_pred", "prod_real", "Production : prévision et réel"))
+    with st.container(border=True):
+        st.plotly_chart(forecast_chart(df, "conso_pred", "conso_real", "Consommation : prévision et réel"))
 
 
 def tab_decisions(df):
@@ -89,7 +136,8 @@ def tab_decisions(df):
 
 
 def main():
-    st.set_page_config(page_title="Smart Grid : stocker ou non", layout="wide")
+    st.set_page_config(page_title="Smart Grid : stocker ou non", page_icon="⚡", layout="wide")
+    inject_style()
     st.title("Smart Grid : faut-il stocker ?")
     st.caption("Prévision de la production solaire et de la consommation, puis décision simple : "
                "surplus prévu = stocker, sinon ne pas stocker.")

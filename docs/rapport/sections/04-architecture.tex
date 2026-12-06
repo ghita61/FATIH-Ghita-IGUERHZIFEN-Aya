@@ -1,0 +1,46 @@
+\section{Architecture}\label{sec:archi}
+\redacteur{FATIH Ghita}
+
+La figure~\ref{fig:architecture} montre le système de bout en bout. Le haut du schéma est la chaîne de préparation et d'entraînement, exécutée une fois (les données alimentent les variables, puis l'entraînement, puis les modèles sauvegardés). Le bas est ce qui s'exécute à chaque demande de l'utilisateur : \texttt{forecast} charge les modèles et les données, \texttt{run\_agent} applique les règles et écrit le journal, puis l'interface ou l'API affiche ou renvoie le résultat.
+
+\insererfigure{architecture.pdf}{0.95}{Architecture du système : préparation et entraînement (en haut), exécution d'une demande (en bas)}{fig:architecture}
+
+\subsection{Composants}
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Composants et choix techniques}\label{tab:composants}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.0cm}X}
+\toprule
+\rowcolor{gray!15}
+\textbf{Composant} & \textbf{Technologie} & \textbf{Alternative écartée} & \textbf{Justification} \\
+\midrule
+Modèle de prévision & Forêt aléatoire (scikit-learn) \citep{breiman2001,pedregosa2011} & XGBoost \citep{chen2016} ; LLM & Sur notre test, la forêt a une MAE plus faible que XGBoost (production : $1{,}80$ contre $1{,}98\times10^{6}$ ; consommation : $1{,}35$ contre $1{,}43\times10^{6}$). Données tabulaires numériques : un LLM n'apporte rien et serait moins fiable \\
+Mémoire & Valeurs de la veille et de la semaine précédente comme variables ; fichier Parquet ; journal \texttt{agent.log} & RAG et base vectorielle & Il n'y a pas de dialogue ni de documents à retrouver ; l'historique récent suffit pour une série temporelle \\
+Règles de décision & Python pur, testé unitairement & Optimisation linéaire, apprentissage par renforcement & Simples, explicables et testables ; la simulation de batterie a été retirée du périmètre \\
+API & FastAPI \citep{fastapi} & Flask & Validation des paramètres et documentation automatiques, codes d'erreur explicites (400, 503) \\
+Interface & Streamlit et Plotly & Application web sur mesure (HTML, JavaScript) & Construite en quelques jours, graphiques interactifs, hébergement gratuit \\
+Conteneur et intégration continue & Docker, GitHub Actions & Installation manuelle & Même environnement sur toutes les machines ; les tests tournent à chaque modification \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ces choix valent pour un problème précis : peu de données (35\,000 lignes), des variables numériques, un besoin d'explicabilité et une échéance de quatre semaines pour deux personnes. Ils ne seraient pas les mêmes avec plusieurs années de données ou une consigne de pilotage temps réel.
+
+\subsection{Parcours d'une requête}
+
+Suivons une demande sur la figure~\ref{fig:architecture} :
+\begin{enumerate}[nosep]
+  \item Le gestionnaire choisit une période, un surplus minimum et, s'il le souhaite, un prix maximum dans la barre latérale de l'interface Streamlit, puis lance l'agent. L'API \texttt{GET /decisions} offre le même service en JSON pour un autre client.
+  \item \texttt{run\_agent(start, end)} vérifie que la période est comprise dans le trimestre de test (les modèles ont vu le reste à l'entraînement) et appelle \texttt{forecast(start, end)}.
+  \item \texttt{forecast} lit \texttt{dataset.parquet}, reconstruit les variables, charge les deux modèles sauvegardés et prévoit la production (ramenée à 0 si négative) et la consommation. Si un modèle manque ou échoue, il se rabat sur la référence simple (production de la veille, consommation de la semaine précédente).
+  \item L'agent applique les règles de décision à chaque pas de 15 minutes, calcule aussi la décision qu'il aurait prise avec les valeurs réelles (pour l'évaluation) et écrit une ligne de journal. Sans prévision, la décision est « ne pas stocker ».
+  \item Le tableau (prévisions, valeurs réelles, prix, décision, décision de référence) revient à l'interface, qui affiche les courbes, la chronologie des décisions et les indicateurs.
+\end{enumerate}
+
+Par rapport à la maquette de la semaine~1, l'interface appelle directement \texttt{run\_agent} au lieu de passer par l'API : l'application et l'API sont deux points d'entrée indépendants sur le même agent, ce qui évite un appel réseau inutile dans une application déployée en un seul processus.
+
+\subsection{Agents et orchestration}
+
+Le système comporte \textbf{un seul agent}, \texttt{run\_agent}, qui orchestre une boucle « prévoir, puis décider ». Ses outils sont des fonctions Python internes : l'accès aux données, le modèle de prévision (\texttt{forecast}) et les règles de décision. Il n'appelle aucune API externe et ne dialogue pas avec un autre agent ; les composants échangent un seul tableau, dont les colonnes sont fixées (\texttt{prod\_pred}, \texttt{conso\_pred}, \texttt{prod\_real}, \texttt{conso\_real}, \texttt{price}, puis \texttt{decision} et \texttt{decision\_real}). Cette interface fixe a permis aux deux membres de travailler en parallèle : l'une écrivait les règles sur des valeurs fictives pendant que l'autre entraînait les modèles.

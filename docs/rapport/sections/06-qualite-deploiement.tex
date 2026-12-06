@@ -1,0 +1,38 @@
+\section{Qualité logicielle et déploiement}\label{sec:qualite}
+\redacteur{FATIH Ghita}
+
+\subsection{Tests}
+
+Les tests sont écrits avec \texttt{pytest} : \textbf{35 tests passent}. Ils couvrent chaque couche de la chaîne :
+\begin{itemize}[nosep]
+  \item les \textbf{règles de décision} : 9 tests unitaires ;
+  \item \texttt{run\_agent} (période invalide, « ne pas stocker » quand la prévision manque ou échoue, journal écrit) et un test avec la vraie fonction \texttt{forecast} ;
+  \item \texttt{forecast} (colonnes renvoyées, repli sur la référence quand un modèle échoue) ;
+  \item l'\textbf{application}, l'\textbf{API} (dont les codes 400 et 503) et le calcul des \textbf{indicateurs} de l'onglet décisions ;
+  \item des tests de \textbf{chaîne complète} : l'agent de bout en bout, l'effet de la marge de sécurité (une marge plus grande réduit le nombre de « stocker »), la cohérence entre l'API et l'agent, et la page Streamlit sur une même journée.
+\end{itemize}
+La couverture, mesurée avec \texttt{pytest --cov=src}, est de \textbf{71\,\%} (365 lignes, 106 non couvertes). Elle est de 100\,\% pour \texttt{features.py}, 96\,\% pour l'API, 91\,\% pour l'application, 89\,\% pour \texttt{forecast.py}, 88\,\% pour l'onglet décisions et 72\,\% pour \texttt{agent.py}. Les deux scripts \texttt{train.py} et \texttt{baseline.py} sont à 0\,\% : ils sont lancés à la main pour produire les modèles et les références, et ne sont pas testés automatiquement. C'est une limite assumée : leur résultat est vérifié par les mesures de la section~\ref{sec:eval} et par les tests de \texttt{forecast}, qui chargent les modèles produits.
+
+Un test unitaire ne dit rien d'un défaut de prévision : les tests vérifient que la chaîne se comporte comme prévu (colonnes, repli, valeurs par défaut), pas que les prévisions sont bonnes. La qualité des prévisions est mesurée à part, dans la section~\ref{sec:eval}.
+
+\subsection{Intégration continue}
+
+Le workflow \texttt{.github/workflows/tests.yml} se déclenche à chaque \emph{push} et à chaque \emph{pull request}. Il récupère le code (\texttt{checkout}), installe Python 3.11 avec le cache de \texttt{pip}, installe \texttt{requirements.txt} et lance \texttt{pytest -q}. Les exécutions sont consultables dans l'onglet \emph{Actions} du dépôt.
+
+\subsection{Conteneurisation, lancement et déploiement}
+
+L'image Docker part de \texttt{python:3.11-slim}, ajoute \texttt{libgomp1} (nécessaire à XGBoost sous Linux), copie \texttt{src/}, \texttt{models/} et \texttt{dataset.parquet}, puis démarre Streamlit sur le port 8501. Comme les modèles et les données sont dans l'image, le démarrage ne réentraîne rien.
+
+\begin{lstlisting}[language=bash, caption={Lancement de l'application}, label={lst:docker}]
+docker build -t smartgrid .
+docker run -p 8501:8501 smartgrid
+# puis ouvrir http://localhost:8501
+\end{lstlisting}
+
+L'application est aussi déployée sur Streamlit Community Cloud \citep{streamlit} à partir du dépôt privé : https://fatih-ghita-iguerhzifen-aya-cp5annv9drttqgmhhtxrsd.streamlit.app/. L'enseignant est collaborateur du dépôt. Sans Docker, \texttt{pip install -r requirements.txt} puis \texttt{streamlit run src/app.py} suffisent.
+
+Les dépendances de \texttt{requirements.txt} sont listées \emph{sans numéro de version}. C'est un choix subi : une première version, générée par \texttt{pip freeze}, contenait des versions exactes et des paquets propres à Windows, et ne s'installait ni sur la machine de la coéquipière (version de Python différente) ni dans l'image Linux. Le prix est une reproductibilité moins stricte : une nouvelle version d'une bibliothèque pourrait changer un comportement. La parade partielle est de fixer la version de Python (3.11) dans le Dockerfile et dans le workflow. Générer un fichier de versions depuis l'environnement Docker est l'amélioration naturelle (section~\ref{sec:conclusion}).
+
+\subsection{Suivi des expériences et des données}
+
+MLflow et DVC ne sont \textbf{pas utilisés} : avec deux modèles, quelques expériences et un jeu de 35\,000 lignes, leur coût de mise en place dépasserait le bénéfice. Les expériences sont consignées dans un journal de suivi (\texttt{PROGRESS.md}, hors dépôt) et dans les fiches hebdomadaires ; par exemple, le retrait des variables décalées de la production a été testé et rejeté parce qu'il dégradait la MAE de $1{,}80$ à $3{,}17\times10^{6}$ (section~\ref{sec:eval}). Les données préparées et les modèles compressés sont versionnés dans Git avec le code, ce qui suffit à retrouver l'état exact d'un résultat.

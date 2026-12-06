@@ -1,0 +1,8 @@
+\section*{Résumé}
+\consigne{10 lignes au plus. Le problème, la solution construite, les technologies principales et le résultat chiffré le plus important. Le résumé doit pouvoir être lu seul. Rédigez-le en dernier.}
+
+Un site alimenté en partie par du solaire doit décider quand stocker l'énergie en surplus, mais la production varie avec la météo et la consommation avec les usages. Nous avons construit un agent qui prévoit, par pas de 15 minutes, la production solaire et la consommation, puis recommande « stocker » ou « ne pas stocker » à l'aide de règles simples et d'un repli sûr. Les prévisions reposent sur deux forêts aléatoires (scikit-learn) entraînées sur une année de données du gestionnaire néerlandais Liander (2024) ; l'agent est exposé par une API FastAPI et une interface Streamlit, conteneurisé avec Docker et testé par GitHub Actions. Sur le trimestre de test (8\,832 pas, du 1\textsuperscript{er} octobre au 31 décembre 2024), les prévisions réduisent l'erreur absolue moyenne d'environ 35\,\% pour la production et 30\,\% pour la consommation par rapport à la meilleure référence simple. Les décisions atteignent une précision de 0,73 et un rappel de 0,82 sur la classe « stocker », qui ne représente que 6\,\% des pas. La production est surestimée certains jours nuageux, ce qui produit de faux « stocker ».
+
+\medskip
+\noindent\textbf{Mots-clés :} réseau électrique intelligent, prévision de séries temporelles, forêt aléatoire, agent de décision, Streamlit et FastAPI, Docker
+\newpage

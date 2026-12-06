@@ -1,0 +1,29 @@
+\section{Conclusion et perspectives}\label{sec:conclusion}
+\redacteur{FATIH Ghita}
+
+\subsection{Bilan}
+
+L'objectif était de prévoir la production solaire et la consommation d'un site, puis de recommander « stocker » ou « ne pas stocker » à chaque pas de 15 minutes. Il est atteint dans le périmètre fixé avec l'enseignant : les trois fonctionnalités du MVP sont livrées, testées, conteneurisées et déployées. Sur le trimestre de test, les prévisions réduisent l'erreur absolue moyenne d'environ 35\,\% (production) et 30\,\% (consommation) par rapport à la meilleure référence simple, et les décisions atteignent une précision de 0,73 et un rappel de 0,82 sur la classe « stocker ». Ce bilan est honnête sur un point : l'exactitude de 97\,\% ne doit pas être mise en avant, car elle est gonflée par le déséquilibre des classes ; et nous n'avions pas fixé de seuil chiffré pour les décisions à l'avance.
+
+\subsection{Limites}
+
+\begin{itemize}[nosep]
+  \item \textbf{Données.} Une seule année (2024), d'un réseau néerlandais : le modèle ne se généralise pas tel quel à un autre pays ni à une autre année, et le test couvre un trimestre d'automne où le solaire est faible.
+  \item \textbf{Site simulé.} La production vient d'un parc solaire normalisé par Liander, remise à l'échelle pour couvrir 50\,\% de la consommation annuelle ; production et consommation viennent de deux points différents du réseau. Les valeurs de production sont relatives, pas des watts réels, et le choix de 50\,\% est une hypothèse de conception qui influe sur la fréquence des surplus.
+  \item \textbf{Surestimation de la production} certains jours nuageux, qui produit de faux « stocker ».
+  \item \textbf{Décisions jugées par rapport à elles-mêmes} (décision de référence avec les valeurs réelles), sans mesure du gain réel d'un stockage, faute de simulation de batterie.
+  \item \textbf{Données statiques.} L'agent rejoue une période passée ; il ne reçoit pas de mesures en direct.
+  \item \textbf{Une forêt aléatoire ne prédit jamais en dehors} des valeurs vues à l'entraînement, ce qui limite sa réaction à un événement extrême.
+  \item \textbf{Reproductibilité.} Les versions des dépendances ne sont pas figées.
+\end{itemize}
+
+\subsection{Perspectives}
+
+Classées par priorité :
+\begin{enumerate}[nosep]
+  \item \textbf{Corriger la surestimation les jours nuageux}, qui est la principale source de faux « stocker » : ajouter des variables de couverture nuageuse à plusieurs horizons, ou prévoir un intervalle (modèle quantile) et ne recommander « stocker » que lorsque la borne basse reste un surplus.
+  \item \textbf{Élargir et consolider les données} : plusieurs années, plusieurs sites, et si possible des données locales marocaines, avec une validation croisée temporelle plutôt qu'un seul découpage.
+  \item \textbf{Figer l'environnement} : générer un fichier de versions depuis l'image Docker pour garantir la reproductibilité.
+  \item \textbf{Mesurer le gain réel} en ajoutant une simulation simple de batterie, c'est-à-dire la partie du catalogue retirée du périmètre.
+  \item \textbf{Brancher des mesures en direct} pour passer d'un rejeu à un usage opérationnel.
+\end{enumerate}

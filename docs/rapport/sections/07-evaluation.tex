@@ -1,0 +1,94 @@
+\section{Évaluation}\label{sec:eval}
+\redacteur{FATIH Ghita}
+
+\subsection{Protocole}
+
+Toutes les mesures portent sur le jeu de test chronologique : \textbf{8\,832 pas de 15 minutes, du 1\textsuperscript{er} octobre au 31 décembre 2024}, que les modèles n'ont jamais vus. Les modèles sont entraînés sur les 25\,632 lignes antérieures. Les paramètres sont fixés (forêt de 200 arbres, \texttt{min\_samples\_leaf=5}, graine 42 ; XGBoost : 400 arbres, taux d'apprentissage 0,05, profondeur 6), sans réglage sur le test. Les mesures sont reproductibles par \texttt{python src/train.py} (prévisions) et \texttt{python src/agent.py} (décisions) ; elles ont été obtenues sur les machines personnelles des membres, sans exigence de matériel particulier.
+
+Les prévisions sont comparées à une \emph{référence simple} : la valeur du même instant la veille ou la semaine précédente, la meilleure des deux étant retenue pour chaque cible. Une prévision n'a de valeur que si elle bat cette référence gratuite. Les unités sont celles du jeu : watts pour la consommation, échelle relative pour la production (section~\ref{sec:donnees}), si bien que seuls les rapports entre erreurs sont interprétables d'une cible à l'autre. À titre d'ordre de grandeur, la consommation moyenne est d'environ $23\times10^{6}$ : l'erreur absolue moyenne de la forêt ($1{,}35\times10^{6}$) en représente environ 6\,\%.
+
+\subsection{Résultats}
+
+\begin{tcolorbox}[colback=gray!6, colframe=gray!55, title=À retenir, fonttitle=\bfseries\small, fontupper=\small, left=4pt, right=4pt, top=2pt, bottom=2pt]
+\begin{itemize}[nosep, leftmargin=*]
+  \item La forêt aléatoire bat la meilleure référence simple sur les quatre mesures d'erreur : environ $-35\,\%$ pour la production et $-30\,\%$ pour la consommation (MAE).
+  \item Les décisions ont une exactitude de $0{,}971$, mais ce chiffre est gonflé par le déséquilibre des classes : la précision de « stocker » est de $0{,}73$ et son rappel de $0{,}82$.
+  \item La principale erreur est la surestimation de la production certains jours nuageux, qui donne de faux « stocker ».
+\end{itemize}
+\end{tcolorbox}
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Critères de réussite : cibles et résultats sur le jeu de test (erreurs en $10^{6}$)}\label{tab:resultats}
+\small
+\begin{tabularx}{\linewidth}{Xlll}
+\toprule
+\rowcolor{gray!15}
+\textbf{Indicateur} & \textbf{Cible} & \textbf{Résultat} & \textbf{Atteint} \\
+\midrule
+MAE production & $< 2{,}77$ (référence) & $1{,}80$ & \textcolor{green!45!black}{\textbf{oui}} \\
+RMSE production & $< 7{,}48$ (référence) & $4{,}88$ & \textcolor{green!45!black}{\textbf{oui}} \\
+MAE consommation & $< 1{,}92$ (référence) & $1{,}35$ & \textcolor{green!45!black}{\textbf{oui}} \\
+RMSE consommation & $< 2{,}67$ (référence) & $1{,}96$ & \textcolor{green!45!black}{\textbf{oui}} \\
+Précision de « stocker » & non chiffrée en S1 & $0{,}73$ & sans cible \\
+Rappel de « stocker » & non chiffrée en S1 & $0{,}82$ & sans cible \\
+Exactitude des décisions & non chiffrée en S1 & $0{,}971$ & sans cible \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La fiche de cadrage fixait pour les prévisions de battre la référence simple, et pour les décisions un seuil « à fixer après les premiers résultats ». Nous n'avons pas chiffré ce seuil à l'avance : nous ne prétendons donc pas l'avoir atteint, et nous jugeons ces trois indicateurs dans l'analyse ci-dessous.
+
+\paragraph{Prévisions.} Le tableau~\ref{tab:progression} détaille la progression, de la référence simple au modèle retenu.
+
+\begin{table}[H]\centering
+\renewcommand{\arraystretch}{1.2}
+\caption{Comparaison des modèles sur le jeu de test (erreurs en $10^{6}$)}\label{tab:progression}
+\small
+\begin{tabularx}{\linewidth}{Xrrrr}
+\toprule
+\rowcolor{gray!15}
+& \multicolumn{2}{c}{\textbf{Production}} & \multicolumn{2}{c}{\textbf{Consommation}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\rowcolor{gray!15}
+\textbf{Modèle} & MAE & RMSE & MAE & RMSE \\
+\midrule
+Référence : même heure la veille & $2{,}77$ & $7{,}48$ & $1{,}97$ & $2{,}96$ \\
+Référence : même heure la semaine précédente & $3{,}38$ & $8{,}56$ & $1{,}92$ & $2{,}67$ \\
+XGBoost & $1{,}98$ & $5{,}07$ & $1{,}43$ & $1{,}99$ \\
+\textbf{Forêt aléatoire (retenue)} & $\mathbf{1{,}80}$ & $\mathbf{4{,}88}$ & $\mathbf{1{,}35}$ & $\mathbf{1{,}96}$ \\
+Forêt sans variables décalées (production) & $3{,}17$ & $6{,}82$ & --- & --- \\
+\midrule
+Gain de la forêt sur la meilleure référence & $-35\,\%$ & $-35\,\%$ & $-30\,\%$ & $-26\,\%$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La forêt aléatoire est la meilleure sur les quatre mesures, devant XGBoost. L'écart avec la référence est net : environ un tiers d'erreur en moins pour la production, un peu moins pour la consommation, dont le rythme hebdomadaire est déjà bien capté par « la semaine précédente ». Les modèles n'ont pas changé entre la semaine~2 (premières mesures) et la semaine~3 : la progression chiffrée est celle de la référence au modèle retenu, et de l'expérience de la dernière ligne. Nous avions supposé que les variables décalées de la production causaient la surestimation décrite plus bas ; nous les avons retirées pour tester cette hypothèse. Le résultat l'a infirmée : la MAE passe de $1{,}80$ à $3{,}17\times10^{6}$, pire que la référence ($2{,}77$). Elles ont été remises.
+
+\insererfigure{prevision-semaine.pdf}{0.95}{Production et consommation, réelles et prévues, du 4 au 10 novembre 2024 (période de test)}{fig:semaine}
+
+La figure~\ref{fig:semaine} illustre le comportement sur une semaine. La consommation est suivie de près ; la production a la bonne forme (nulle la nuit, en cloche le jour) mais son amplitude diffère certains jours.
+
+\paragraph{Décisions.} Sur les 8\,832 pas, l'agent recommande « stocker » 604 fois. Il prend la même décision que celle qu'il aurait prise avec les valeurs réelles dans 97,1\,\% des cas (exactitude 0,971). Ce chiffre est trompeur : comme 94\,\% des pas sont « ne pas stocker », un agent qui ne dirait jamais « stocker » aurait déjà une exactitude d'environ 0,94. Les indicateurs qui comptent sont ceux de la classe « stocker » :
+\begin{itemize}[nosep]
+  \item \textbf{précision 0,73} : environ 27\,\% des « stocker » sont de faux positifs (on stocke alors qu'il n'y avait pas de vrai surplus) ;
+  \item \textbf{rappel 0,82} : environ 18\,\% des vrais surplus sont manqués.
+\end{itemize}
+En ordre de grandeur, cela représente environ 440 bons « stocker », 164 faux « stocker » et 96 surplus manqués sur 8\,832 pas. La figure~\ref{fig:matrice} donne la matrice exacte.
+
+\insererfigure{matrice-decisions.pdf}{0.6}{Matrice de confusion des décisions (référence : décisions prises avec les valeurs réelles)}{fig:matrice}
+
+\subsection{Analyse des erreurs}
+
+Nous classons les échecs par type, du plus au moins coûteux pour l'utilisateur.
+
+\paragraph{1. Production surestimée les jours nuageux qui suivent un jour ensoleillé.} C'est la cause principale des faux « stocker ». Le 6 novembre 2024 à 13h45 (heure locale), la production prévue est de $44{,}5\times10^{6}$ alors que la production réelle est de $5{,}3\times10^{6}$, soit huit fois moins ; le 23 octobre à 12h45, $32{,}9$ prévus contre $13{,}2$ réels. Dans les deux cas l'agent recommande « stocker » alors que la décision de référence est « ne pas stocker » (annexe~\ref{annexe:test}). Le modèle s'appuie fortement sur la production de la veille (variable décalée) : un jour ensoleillé suivi d'un jour couvert le trompe. Pour l'agent, un surplus fictif devient une recommandation « stocker » sans surplus réel. L'hypothèse « les variables décalées sont la cause » a été testée et infirmée (tableau~\ref{tab:progression}) : elles améliorent nettement les résultats d'ensemble, au prix de cette fragilité les jours de rupture météo. La couverture nuageuse prévue figure pourtant parmi les variables, mais la météo est fournie au pas horaire puis interpolée à 15 minutes, et ses propres erreurs peuvent se répercuter sur la prévision.
+
+\paragraph{2. Consommation sous-estimée en journée le week-end.} Sur la même semaine, la consommation est suivie correctement en semaine mais l'est moins bien le week-end : le profil d'un samedi ou d'un dimanche diffère, et peu de week-ends sont disponibles dans une année d'entraînement. Cette erreur est moins grave pour les décisions : une consommation sous-estimée gonfle le surplus prévu, ce qui peut ajouter un faux « stocker » de plus.
+
+\paragraph{3. Surplus manqués (faux négatifs).} Environ 96 pas où la décision de référence est « stocker » alors que l'agent dit « ne pas stocker ». Mécaniquement, ils correspondent à une production sous-estimée ou à une consommation surestimée ; nous ne les avons pas analysés cas par cas. Exemple : le 30 octobre à 13h15, la production prévue est de $6{,}5\times10^{6}$ pour une production réelle de $35{,}2\times10^{6}$, et l'agent manque un vrai surplus. Leur conséquence est faible ici : l'agent ne pilote rien, et un surplus manqué fait seulement perdre une occasion de stocker.
+
+\paragraph{4. Déséquilibre des classes.} Ce n'est pas une erreur du modèle mais un piège de mesure : l'exactitude est élevée presque par construction. Nous affichons donc la précision et le rappel dans l'interface, avec une note.
+
+\paragraph{Ce que l'évaluation ne dit pas.} Les décisions sont jugées par rapport à ce que l'agent aurait décidé avec les valeurs réelles, pas par rapport au gain financier ou énergétique réel d'un stockage : sans simulation de batterie (hors périmètre), nous ne mesurons pas ce que coûte un faux « stocker ». De plus, une seule période de test de trois mois d'automne, où le solaire est faible, ne dit rien du comportement en été.

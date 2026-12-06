@@ -1,0 +1,24 @@
+\section{Introduction}
+\redacteur{FATIH Ghita}
+
+\consigne{1 page environ. Reprenez et améliorez le livrable 1 du dossier de lancement (sections 1.1 à 1.3). Terminez par l'annonce du plan.}
+
+\subsection{Contexte et problème}
+Un réseau électrique qui intègre du solaire doit équilibrer une production qui varie avec la météo et une consommation qui varie avec les usages. Quand la production dépasse la consommation, l'énergie en surplus est perdue ou revendue à bas prix, sauf si elle est stockée. Quand elle est inférieure, il faut s'approvisionner ailleurs. Les gestionnaires de réseau ou de site (micro-réseau, site industriel) prennent aujourd'hui ces décisions de façon réactive, une fois le surplus ou le déficit constaté, ou avec des règles fixes et l'expérience d'un opérateur, sans anticipation chiffrée.
+
+Le projet traite la catégorie « Énergie » (type industriel) du catalogue. La fiche du catalogue est ambitieuse : pilotage du stockage, détection d'anomalies, optimisation des coûts, coordination de plusieurs sites. Nous avons retenu un noyau réalisable en quatre semaines par deux étudiants débutants dans ce domaine : prévoir, puis recommander.
+
+\subsection{Objectif}
+Prévoir la production solaire et la consommation d'un site pour une période donnée, recommander à chaque pas de 15 minutes de stocker ou non l'énergie, et mesurer la qualité de ces recommandations.
+
+\subsection{Utilisateurs cibles et scénario d'usage}
+L'utilisateur est un gestionnaire de réseau ou de site chargé d'équilibrer production et consommation. L'agent ne pilote aucun équipement : il recommande, l'utilisateur décide. Le scénario principal est le suivant :
+\begin{enumerate}[nosep]
+  \item le gestionnaire ouvre l'interface web ;
+  \item il choisit une période (du 1\textsuperscript{er} octobre au 31 décembre 2024) et, s'il le souhaite, un surplus minimum et un prix maximum ;
+  \item l'agent prévoit la production et la consommation, applique les règles de décision et écrit un journal ;
+  \item l'interface affiche les courbes prévues et réelles, la chronologie des décisions et les indicateurs de qualité (part de « stocker », précision, rappel).
+\end{enumerate}
+
+\subsection{Plan du rapport}
+La section~\ref{sec:cdc} présente le cahier des charges et ses écarts avec la semaine~1. La section~\ref{sec:donnees} décrit les données, la section~\ref{sec:archi} l'architecture et ses choix techniques, la section~\ref{sec:impl} l'implémentation, la section~\ref{sec:qualite} la qualité logicielle et le déploiement. La section~\ref{sec:eval} mesure les résultats et analyse les erreurs, la section~\ref{sec:secu} traite des risques, la section~\ref{sec:gestion} de la gestion de projet, et la section~\ref{sec:conclusion} conclut.
